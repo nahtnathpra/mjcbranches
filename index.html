@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Major Cineplex — Branch Dashboard 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #0c0c0e;
+  --surface: #141417;
+  --surface2: #1c1c21;
+  --border: rgba(255,255,255,0.07);
+  --border-hover: rgba(255,255,255,0.15);
+  --text: #f0eff4;
+  --muted: #7c7b8a;
+  --hint: #3e3d4a;
+  --accent: #7b6ef6;
+  --accent-light: #a99ff8;
+  --accent-dim: rgba(123,110,246,0.12);
+  --teal: #2dcca7;
+  --coral: #f07264;
+  --amber: #f5a623;
+  --green: #5db87a;
+  --font: 'Sarabun', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;min-height:100vh;line-height:1.6}
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+
+/* Sidebar */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar-logo{padding:20px 20px 16px;border-bottom:1px solid var(--border)}
+.logo-mark{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:#fff;margin-bottom:10px;font-family:var(--mono)}
+.logo-title{font-size:13px;font-weight:600;color:var(--text);letter-spacing:0.02em}
+.logo-sub{font-size:10px;color:var(--muted);margin-top:1px;font-family:var(--mono)}
+.sidebar-section{padding:16px 12px 8px;font-size:10px;font-weight:600;letter-spacing:0.1em;color:var(--hint);text-transform:uppercase;font-family:var(--mono)}
+.filter-group{padding:0 12px 16px}
+.filter-label{font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:500}
+.filter-chips{display:flex;flex-direction:column;gap:3px}
+.chip{padding:6px 10px;border-radius:6px;font-size:12px;cursor:pointer;transition:all .15s;border:1px solid transparent;color:var(--muted);background:transparent;text-align:left;font-family:var(--font);display:flex;align-items:center;justify-content:space-between;gap:6px}
+.chip:hover{background:var(--surface2);color:var(--text);border-color:var(--border)}
+.chip.active{background:var(--accent-dim);color:var(--accent-light);border-color:rgba(123,110,246,0.3)}
+.chip-count{font-family:var(--mono);font-size:10px;opacity:0.6}
+.search-box{margin:0 12px 16px;position:relative}
+.search-box input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 10px 8px 32px;color:var(--text);font-size:12px;font-family:var(--font);outline:none;transition:border .15s}
+.search-box input::placeholder{color:var(--hint)}
+.search-box input:focus{border-color:var(--accent)}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--hint);width:14px;height:14px}
+.sidebar-footer{margin-top:auto;padding:12px;border-top:1px solid var(--border);font-size:10px;color:var(--hint);line-height:1.5;font-family:var(--mono)}
+
+/* Main */
+.main{display:flex;flex-direction:column;overflow:hidden}
+.topbar{padding:18px 28px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.page-title{font-size:20px;font-weight:600;color:var(--text)}
+.page-sub{font-size:12px;color:var(--muted);margin-top:3px;font-family:var(--mono)}
+.result-badge{display:inline-flex;align-items:center;gap:6px;background:var(--accent-dim);border:1px solid rgba(123,110,246,0.25);border-radius:20px;padding:4px 12px;font-size:11px;color:var(--accent-light);font-family:var(--mono)}
+.dot-live{width:6px;height:6px;border-radius:50%;background:var(--teal);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px 28px}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;transition:border .2s}
+.kpi-card:hover{border-color:var(--border-hover)}
+.kpi-label{font-size:10px;font-weight:600;letter-spacing:0.08em;color:var(--muted);text-transform:uppercase;font-family:var(--mono);margin-bottom:8px}
+.kpi-val{font-size:28px;font-weight:600;color:var(--text);font-family:var(--mono);line-height:1}
+.kpi-sub{font-size:11px;color:var(--hint);margin-top:5px}
+.kpi-card.accent .kpi-val{color:var(--accent-light)}
+.kpi-card.teal .kpi-val{color:var(--teal)}
+.kpi-card.coral .kpi-val{color:var(--coral)}
+.kpi-card.amber .kpi-val{color:var(--amber)}
+
+/* Charts row */
+.charts-row{display:grid;grid-template-columns:1.6fr 1fr;gap:12px;padding:0 28px 12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;transition:border .2s}
+.card:hover{border-color:var(--border-hover)}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-title{font-size:12px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;color:var(--muted);font-family:var(--mono)}
+.chart-wrap{position:relative}
+
+/* Table */
+.table-section{padding:0 28px 28px}
+.table-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.tbl-scroll{border:1px solid var(--border);border-radius:12px;overflow:hidden;max-height:320px;overflow-y:auto}
+.tbl-scroll::-webkit-scrollbar{width:4px}
+.tbl-scroll::-webkit-scrollbar-track{background:transparent}
+.tbl-scroll::-webkit-scrollbar-thumb{background:var(--hint);border-radius:2px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead{position:sticky;top:0;z-index:2}
+thead tr{background:var(--surface2)}
+th{padding:10px 14px;text-align:left;font-size:10px;font-weight:600;letter-spacing:0.08em;color:var(--muted);text-transform:uppercase;font-family:var(--mono);cursor:pointer;white-space:nowrap;user-select:none;border-bottom:1px solid var(--border)}
+th:hover{color:var(--text)}
+th .sort-arrow{margin-left:4px;opacity:0.4;font-size:9px}
+td{padding:9px 14px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:rgba(255,255,255,0.025);cursor:pointer}
+tbody tr.row-selected{background:var(--accent-dim)}
+.region-pill{display:inline-block;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:500;white-space:nowrap}
+.brand-tag{font-family:var(--mono);font-size:10px;color:var(--muted);background:var(--surface2);padding:2px 6px;border-radius:4px}
+.screen-bar{display:flex;align-items:center;gap:6px}
+.sbar-track{flex:1;background:var(--hint);border-radius:2px;height:4px;min-width:40px;overflow:hidden}
+.sbar-fill{height:100%;border-radius:2px;background:var(--accent)}
+.sbar-num{font-family:var(--mono);font-size:11px;min-width:20px;text-align:right;color:var(--accent-light)}
+
+/* Modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);z-index:100;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border-hover);border-radius:16px;width:min(500px,90vw);max-height:85vh;overflow-y:auto;animation:slideUp .2s ease}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-top{padding:22px 22px 0;display:flex;justify-content:space-between;align-items:flex-start}
+.modal-name{font-size:16px;font-weight:600;color:var(--text)}
+.modal-loc{font-size:11px;color:var(--muted);margin-top:4px;font-family:var(--mono)}
+.modal-close{background:var(--surface2);border:none;color:var(--muted);width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.modal-close:hover{color:var(--text);background:var(--hint)}
+.modal-kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:16px 22px}
+.mkpi{background:var(--surface2);border-radius:10px;padding:12px}
+.mkpi-label{font-size:10px;color:var(--hint);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px}
+.mkpi-val{font-size:20px;font-weight:600;color:var(--accent-light);font-family:var(--mono)}
+.modal-details{padding:0 22px 6px}
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.detail-row:last-child{border-bottom:none}
+.dlabel{font-size:11px;color:var(--muted)}
+.dval{font-size:12px;font-weight:500;color:var(--text)}
+.modal-bars{padding:16px 22px 22px}
+.mbar-title{font-size:10px;font-family:var(--mono);text-transform:uppercase;letter-spacing:0.08em;color:var(--hint);margin-bottom:10px}
+.mbar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:11px;color:var(--muted)}
+.mbar-label{width:44px;font-family:var(--mono)}
+.mbar-track{flex:1;background:var(--hint);border-radius:2px;height:6px;overflow:hidden}
+.mbar-fill{height:100%;border-radius:2px}
+.mbar-num{width:50px;text-align:right;font-family:var(--mono);color:var(--accent-light)}
+.tier-badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:6px;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">M</div>
+    <div class="logo-title">Major Cineplex</div>
+    <div class="logo-sub">Branch Dashboard 2026</div>
+  </div>
+
+  <div class="sidebar-section">Filter ภาค</div>
+  <div class="filter-group">
+    <div class="filter-chips" id="region-chips"></div>
+  </div>
+
+  <div class="sidebar-section">Filter แบรนด์</div>
+  <div class="filter-group">
+    <div class="filter-chips" id="brand-chips"></div>
+  </div>
+
+  <div class="sidebar-section">Filter ขนาด</div>
+  <div class="filter-group">
+    <div class="filter-chips" id="size-chips"></div>
+  </div>
+
+  <div class="sidebar-section">ค้นหาสาขา</div>
+  <div class="search-box">
+    <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6.5" cy="6.5" r="4"/><path d="M10 10l3 3"/></svg>
+    <input type="text" id="search" placeholder="ชื่อสาขา, จังหวัด...">
+  </div>
+
+  <div class="sidebar-footer">
+    ข้อมูล ณ 20 ม.ค. 2569<br>
+    ที่มา: ฝ่ายโรงภาพยนตร์<br>
+    ไม่รวมสาขา IMAX
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title">สาขาโรงภาพยนตร์ทั่วประเทศ</div>
+      <div class="page-sub">Major Cineplex Group · Thailand</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding-top:4px">
+      <div class="result-badge">
+        <div class="dot-live"></div>
+        <span id="result-count">179 สาขา</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi-card accent">
+      <div class="kpi-label">สาขาที่แสดง</div>
+      <div class="kpi-val" id="kpi-b">179</div>
+      <div class="kpi-sub" id="kpi-b-sub">จากทั้งหมด 179 สาขา</div>
+    </div>
+    <div class="kpi-card teal">
+      <div class="kpi-label">โรงภาพยนตร์รวม</div>
+      <div class="kpi-val" id="kpi-s">796</div>
+      <div class="kpi-sub" id="kpi-s-sub">เฉลี่ย 4.5 โรง/สาขา</div>
+    </div>
+    <div class="kpi-card coral">
+      <div class="kpi-label">จำนวนที่นั่งรวม</div>
+      <div class="kpi-val" id="kpi-se">180,806</div>
+      <div class="kpi-sub" id="kpi-se-sub">เฉลี่ย 227 ที่นั่ง/โรง</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-label">เฉลี่ยที่นั่ง/โรง</div>
+      <div class="kpi-val" id="kpi-avg">227</div>
+      <div class="kpi-sub">ทั้งเครือ</div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">โรงและที่นั่ง ตามภาค</div>
+        <div style="font-size:10px;color:var(--hint);font-family:var(--mono)">คลิก bar เพื่อ filter</div>
+      </div>
+      <div class="chart-wrap" style="height:180px"><canvas id="c1"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">สัดส่วนสาขา</div>
+      </div>
+      <div class="chart-wrap" style="height:180px"><canvas id="c2"></canvas></div>
+    </div>
+  </div>
+
+  <div class="table-section">
+    <div class="table-head">
+      <div style="font-size:12px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;color:var(--muted);font-family:var(--mono)">รายชื่อสาขาทั้งหมด</div>
+      <div style="font-size:11px;color:var(--hint);font-family:var(--mono)">คลิกแถวเพื่อดูรายละเอียด</div>
+    </div>
+    <div class="tbl-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('name')">ชื่อสาขา <span class="sort-arrow" id="sa-name">↕</span></th>
+            <th onclick="sortBy('region')">ภาค <span class="sort-arrow" id="sa-region">↕</span></th>
+            <th onclick="sortBy('province')">จังหวัด <span class="sort-arrow" id="sa-province">↕</span></th>
+            <th onclick="sortBy('brand')">แบรนด์ <span class="sort-arrow" id="sa-brand">↕</span></th>
+            <th onclick="sortBy('tier')">ขนาด <span class="sort-arrow" id="sa-tier">↕</span></th>
+            <th onclick="sortBy('screens')" style="text-align:right">โรง <span class="sort-arrow" id="sa-screens">↕</span></th>
+            <th onclick="sortBy('seats')" style="text-align:right">ที่นั่ง <span class="sort-arrow" id="sa-seats">↕</span></th>
+          </tr>
+        </thead>
+        <tbody id="tbl-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modal-bg" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-top">
+      <div>
+        <div class="modal-name" id="m-name"></div>
+        <div class="modal-loc" id="m-loc"></div>
+      </div>
+      <button class="modal-close" onclick="document.getElementById('modal-bg').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-kpis">
+      <div class="mkpi"><div class="mkpi-label">โรง</div><div class="mkpi-val" id="m-screens"></div></div>
+      <div class="mkpi"><div class="mkpi-label">ที่นั่ง</div><div class="mkpi-val" id="m-seats"></div></div>
+      <div class="mkpi"><div class="mkpi-label">เฉลี่ย/โรง</div><div class="mkpi-val" id="m-avg"></div></div>
+    </div>
+    <div class="modal-details" id="m-details"></div>
+    <div class="modal-bars" id="m-bars"></div>
+  </div>
+</div>
+
+<script>
+const ALL = [
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ในเมือง","กรุงเทพฯ","วัน อัลทราสกรีนส์",1,280,"Major","เล็ก"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ในเมือง","กรุงเทพฯ","พารากอน ซีนีเพล็กซ์",12,4095,"Major","Flagship"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ในเมือง","กรุงเทพฯ","เมเจอร์ สุขุมวิท",8,1631,"Major","ใหญ่"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ในเมือง","กรุงเทพฯ","เมเจอร์ เซ็นทรัล พระราม 3",9,2652,"Major","ใหญ่"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ในเมือง","กรุงเทพฯ","เมเจอร์ สามเสน",6,1505,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ในเมือง","กรุงเทพฯ","ควอเทียร์ ซีเนอาร์ต",8,1440,"Other","ใหญ่"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ในเมือง","กรุงเทพฯ","เมเจอร์ เกตเวย์ บางซื่อ",6,1444,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตอนเหนือ","กรุงเทพฯ","เมเจอร์ รัชโยธิน",15,3390,"Major","Flagship"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตอนเหนือ","กรุงเทพฯ","เอสพลานาด ซีนีเพล็กซ์ รัชดาภิเษก",12,2749,"Other","Flagship"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตอนเหนือ","กรุงเทพฯ","เมเจอร์ แฟชั่น ไอส์แลนด์",7,1442,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตอนเหนือ","กรุงเทพฯ","พรอมานาด ซีนีเพล็กซ์",8,1895,"Other","ใหญ่"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตอนเหนือ","กรุงเทพฯ","อีสต์วิลล์ ซีนีเพล็กซ์",8,1233,"Other","ใหญ่"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตอนเหนือ","กรุงเทพฯ","เมเจอร์ โลตัส บางกะปิ",10,2256,"Major","ใหญ่"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตอนเหนือ","กรุงเทพฯ","บางกะปิ ซีนีเพล็กซ์",8,2150,"Other","ใหญ่"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตะวันออก","กรุงเทพฯ","ซีคอน ซีนีเพล็กซ์",8,2198,"EGV","ใหญ่"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตะวันออก","กรุงเทพฯ","เมเจอร์ เซ็นทรัล บางนา",10,2056,"Major","ใหญ่"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตะวันออก","กรุงเทพฯ","เมเจอร์ สำโรง",8,2107,"Major","ใหญ่"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตะวันออก","กรุงเทพฯ","เมเจอร์ โลตัส ศรีนครินทร์",5,1259,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตะวันออก","สมุทรปราการ","เมเจอร์ โลตัส สมุทรปราการ",2,365,"Major","เล็ก"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตะวันออก","สมุทรปราการ","เมกา ซีนีเพล็กซ์",15,3411,"Other","Flagship"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตะวันออก","สมุทรปราการ","เมเจอร์ โรบินสัน สมุทรปราการ",5,1165,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตะวันออก","สมุทรปราการ","อีจีวี บิ๊กซี สมุทรปราการ",2,348,"EGV","เล็ก"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ตะวันออก","กรุงเทพฯ","เมเจอร์ โรบินสัน ลาดกระบัง",5,876,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ธนบุรี","กรุงเทพฯ","เมเจอร์ เซ็นทรัล ปิ่นเกล้า",7,1451,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ธนบุรี","กรุงเทพฯ","เมเจอร์ ปิ่นเกล้า",5,1425,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ธนบุรี","กรุงเทพฯ","เมเจอร์ เซ็นทรัล พระราม 2",9,1768,"Major","ใหญ่"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ธนบุรี","นครปฐม","เมเจอร์ โลตัส ศาลายา",5,1193,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ธนบุรี","กรุงเทพฯ","เมเจอร์ เพชรเกษม",6,1746,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ธนบุรี","กรุงเทพฯ","ไอคอน ซีเนคอนิค",8,1543,"Other","ใหญ่"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ธนบุรี","กรุงเทพฯ","เมเจอร์ โลตัส พระราม 2",3,765,"Major","เล็ก"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ธนบุรี","กรุงเทพฯ","เมเจอร์ บิ๊กซี สุขสวัสดิ์",4,912,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ธนบุรี","กรุงเทพฯ","เมเจอร์ ซีคอน บางแค",10,1938,"EGV","ใหญ่"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ ธนบุรี","กรุงเทพฯ","เมเจอร์ โลตัส บางปะกอก",3,777,"Major","เล็ก"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ–ปทุมธานี","ปทุมธานี","เมเจอร์ รังสิต",16,3459,"Major","Flagship"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ–ปทุมธานี","ปทุมธานี","เมเจอร์ ฟิวเจอร์พาร์ค",10,1703,"Major","ใหญ่"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ–ปทุมธานี","ปทุมธานี","เมเจอร์ บิ๊กซี ธัญบุรี",4,1084,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ–ปทุมธานี","ปทุมธานี","เมเจอร์ โลตัส นวนคร",4,1182,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ–ปทุมธานี","ปทุมธานี","เมเจอร์ บิ๊กซี ปทุมธานี",5,1285,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ–ปทุมธานี","ปทุมธานี","เมเจอร์ โลตัส บางกะดี",2,394,"Major","เล็ก"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ–นนทบุรี","นนทบุรี","เอสพลานาด งามวงศ์วาน-แคราย",16,4188,"Other","Flagship"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ–นนทบุรี","นนทบุรี","เมเจอร์ โรบินสันไลฟ์สไตล์ ราชพฤกษ์",4,672,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ–นนทบุรี","นนทบุรี","เมเจอร์ ชาน แจ้งวัฒนะ",5,832,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ–นนทบุรี","นนทบุรี","เมเจอร์ บิ๊กซี ติวานนท์",3,608,"Major","เล็ก"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ–นนทบุรี","นนทบุรี","เมเจอร์ โลตัส บางใหญ่",6,1532,"Major","กลาง"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ–นนทบุรี","นนทบุรี","เวสต์เกต ซีนีเพล็กซ์",12,2232,"Other","Flagship"],
+  ["กรุงเทพฯ และปริมณฑล","กรุงเทพฯ–นนทบุรี","นนทบุรี","เวสต์วิลล์ ซีนีเพล็กซ์",5,1038,"Other","กลาง"],
+  ["ภาคกลาง","พระนครศรีอยุธยา","พระนครศรีอยุธยา","เมเจอร์ บิ๊กซี อยุธยา",4,1313,"Major","กลาง"],
+  ["ภาคกลาง","พระนครศรีอยุธยา","พระนครศรีอยุธยา","อยุธยาซิตี้พาร์ค ซีนีเพล็กซ์",6,1216,"Other","กลาง"],
+  ["ภาคกลาง","สระบุรี","สระบุรี","เมเจอร์ บิ๊กซี สระบุรี",4,773,"Major","กลาง"],
+  ["ภาคกลาง","สระบุรี","สระบุรี","เมเจอร์ โลตัส สระบุรี",2,378,"Major","เล็ก"],
+  ["ภาคกลาง","สระบุรี","สระบุรี","เมเจอร์ โรบินสัน สระบุรี",6,1317,"Major","กลาง"],
+  ["ภาคกลาง","นครสวรรค์","นครสวรรค์","เมเจอร์ วี-สแควร์ นครสวรรค์",5,1168,"Major","กลาง"],
+  ["ภาคกลาง","นครสวรรค์","นครสวรรค์","เมเจอร์ โลตัส นครสวรรค์",4,985,"Major","กลาง"],
+  ["ภาคกลาง","นครสวรรค์","นครสวรรค์","อีจีวี บิ๊กซี ท่าตะโก",1,196,"EGV","เล็ก"],
+  ["ภาคกลาง","นครสวรรค์","นครสวรรค์","เมเจอร์ บิ๊กซี ลาดยาว",1,205,"Major","เล็ก"],
+  ["ภาคกลาง","นครสวรรค์","นครสวรรค์","อีจีวี บิ๊กซี หนองบัว",1,205,"EGV","เล็ก"],
+  ["ภาคกลาง","นครปฐม","นครปฐม","เมเจอร์ เซ็นทรัล นครปฐม",5,816,"Other","กลาง"],
+  ["ภาคกลาง","นครปฐม","นครปฐม","เมเจอร์ โลตัส นครปฐม",4,936,"Major","กลาง"],
+  ["ภาคกลาง","นครปฐม","นครปฐม","เมเจอร์ โลตัส สามพราน",2,413,"Major","เล็ก"],
+  ["ภาคกลาง","นครปฐม","นครปฐม","เมเจอร์ โลตัส กำแพงแสน",2,286,"Major","เล็ก"],
+  ["ภาคกลาง","สมุทรสาคร","สมุทรสาคร","เมเจอร์ บิ๊กซี มหาชัย",5,1163,"Major","กลาง"],
+  ["ภาคกลาง","สมุทรสาคร","สมุทรสาคร","เมเจอร์ บิ๊กซี มหาชัย 2",2,444,"Major","เล็ก"],
+  ["ภาคกลาง","กำแพงเพชร","กำแพงเพชร","เมเจอร์ บิ๊กซี กำแพงเพชร",4,1008,"Major","กลาง"],
+  ["ภาคกลาง","กำแพงเพชร","กำแพงเพชร","เมเจอร์ โรบินสัน กำแพงเพชร",4,753,"Major","กลาง"],
+  ["ภาคกลาง","พิษณุโลก","พิษณุโลก","เมเจอร์ เซ็นทรัล พิษณุโลก",5,1169,"Major","กลาง"],
+  ["ภาคกลาง","พิษณุโลก","พิษณุโลก","เมเจอร์ โลตัส พิษณุโลก",4,1067,"Major","กลาง"],
+  ["ภาคกลาง","เพชรบูรณ์","เพชรบูรณ์","เมเจอร์ โลตัส เพชรบูรณ์",4,1144,"Major","กลาง"],
+  ["ภาคกลาง","เพชรบูรณ์","เพชรบูรณ์","เมเจอร์ บิ๊กซี วิเชียรบุรี",1,196,"Major","เล็ก"],
+  ["ภาคกลาง","พิจิตร","พิจิตร","เมเจอร์ โลตัส พิจิตร",2,346,"Major","เล็ก"],
+  ["ภาคกลาง","พิจิตร","พิจิตร","เมเจอร์ ท็อปส์ พิจิตร",3,610,"Major","เล็ก"],
+  ["ภาคกลาง","อื่นๆ ภาคกลาง","นครนายก","เมเจอร์ โลตัส นครนายก",2,482,"Major","เล็ก"],
+  ["ภาคกลาง","อื่นๆ ภาคกลาง","ลพบุรี","เมเจอร์ บิ๊กซี ลพบุรี",5,1101,"Major","กลาง"],
+  ["ภาคกลาง","อื่นๆ ภาคกลาง","สุพรรณบุรี","เมเจอร์ โลตัส สุพรรณบุรี",4,891,"Major","กลาง"],
+  ["ภาคกลาง","อื่นๆ ภาคกลาง","สุพรรณบุรี","เมเจอร์ บิ๊กซี สุพรรณบุรี",4,1084,"Major","กลาง"],
+  ["ภาคกลาง","อื่นๆ ภาคกลาง","อ่างทอง","เมเจอร์ โลตัส อ่างทอง",2,459,"Major","เล็ก"],
+  ["ภาคกลาง","อื่นๆ ภาคกลาง","สิงห์บุรี","เมเจอร์ ไชยแสง สิงห์บุรี",3,745,"Major","เล็ก"],
+  ["ภาคกลาง","อื่นๆ ภาคกลาง","สุโขทัย","เมเจอร์ บิ๊กซี สุโขทัย",2,432,"Major","เล็ก"],
+  ["ภาคกลาง","อื่นๆ ภาคกลาง","ลพบุรี","เมเจอร์ โลตัส โคกสำโรง",2,292,"Major","เล็ก"],
+  ["ภาคกลาง","อื่นๆ ภาคกลาง","สุพรรณบุรี","เมเจอร์ โลตัส อู่ทอง",2,344,"Major","เล็ก"],
+  ["ภาคกลาง","อื่นๆ ภาคกลาง","นครสวรรค์","อีจีวี โลตัส ท่าทอง",3,490,"EGV","เล็ก"],
+  ["ภาคเหนือ","เชียงใหม่","เชียงใหม่","เมเจอร์ เชียงใหม่ แอร์พอร์ต",5,1433,"Major","กลาง"],
+  ["ภาคเหนือ","เชียงใหม่","เชียงใหม่","เมเจอร์ เซ็นทรัลเฟสติวัล เชียงใหม่",10,1867,"Major","ใหญ่"],
+  ["ภาคเหนือ","เชียงใหม่","เชียงใหม่","เมเจอร์ โลตัส จอมทอง",1,207,"Major","เล็ก"],
+  ["ภาคเหนือ","เชียงราย","เชียงราย","เมเจอร์ เซ็นทรัล เชียงราย",5,1195,"Major","กลาง"],
+  ["ภาคเหนือ","เชียงราย","เชียงราย","เมเจอร์ บิ๊กซี เชียงราย",4,1050,"Major","กลาง"],
+  ["ภาคเหนือ","ลำพูน","ลำพูน","อีจีวี บิ๊กซี ลำพูน",3,753,"EGV","เล็ก"],
+  ["ภาคเหนือ","ลำพูน","ลำพูน","เมเจอร์ แจ่มฟ้า ลำพูน",4,1092,"Major","กลาง"],
+  ["ภาคเหนือ","อื่นๆ ภาคเหนือ","น่าน","เมเจอร์ บิ๊กซี น่าน",2,488,"Major","เล็ก"],
+  ["ภาคเหนือ","อื่นๆ ภาคเหนือ","พะเยา","เมเจอร์ พะเยา",3,661,"Major","เล็ก"],
+  ["ภาคเหนือ","อื่นๆ ภาคเหนือ","พะเยา","เมเจอร์ โลตัส พะเยา",2,248,"Major","เล็ก"],
+  ["ภาคเหนือ","อื่นๆ ภาคเหนือ","อุตรดิตถ์","อีจีวี โลตัส อุตรดิตถ์",2,208,"EGV","เล็ก"],
+  ["ภาคเหนือ","อื่นๆ ภาคเหนือ","อุตรดิตถ์","เมเจอร์ ศรีพงษ์พาร์ค อุตรดิตถ์",3,593,"Major","เล็ก"],
+  ["ภาคเหนือ","อื่นๆ ภาคเหนือ","แพร่","เมเจอร์ มาร์คโฟร์ แพร่",3,626,"Major","เล็ก"],
+  ["ภาคเหนือ","อื่นๆ ภาคเหนือ","ลำปาง","เมเจอร์ บิ๊กซี ลำปาง",4,866,"Major","กลาง"],
+  ["ภาคเหนือ","อื่นๆ ภาคเหนือ","ตาก","อีจีวี โลตัส แม่สอด",4,1184,"EGV","กลาง"],
+  ["ภาคตะวันตก","ประจวบคีรีขันธ์","ประจวบคีรีขันธ์","เมเจอร์ หัวหิน",4,1404,"Major","กลาง"],
+  ["ภาคตะวันตก","ประจวบคีรีขันธ์","ประจวบคีรีขันธ์","บลูพอร์ต ซีนีเพล็กซ์",6,1218,"Other","กลาง"],
+  ["ภาคตะวันตก","ประจวบคีรีขันธ์","ประจวบคีรีขันธ์","เมเจอร์ โลตัส ประจวบคีรีขันธ์",2,198,"Major","เล็ก"],
+  ["ภาคตะวันตก","ราชบุรี","ราชบุรี","เมเจอร์ บิ๊กซี ราชบุรี",4,948,"Major","กลาง"],
+  ["ภาคตะวันตก","ราชบุรี","ราชบุรี","เมเจอร์ โลตัส ราชบุรี",2,320,"Major","เล็ก"],
+  ["ภาคตะวันตก","ราชบุรี","ราชบุรี","เมเจอร์ โลตัส บ้านโป่ง",5,1442,"Major","กลาง"],
+  ["ภาคตะวันตก","กาญจนบุรี/เพชรบุรี","กาญจนบุรี","เมเจอร์ ทีเอ็มเค กาญจนบุรี",4,924,"Major","กลาง"],
+  ["ภาคตะวันตก","กาญจนบุรี/เพชรบุรี","เพชรบุรี","เมเจอร์ โรบินสัน เพชรบุรี",5,995,"Major","กลาง"],
+  ["ภาคตะวันออกเฉียงเหนือ","นครราชสีมา","นครราชสีมา","โคราช ซีนีเพล็กซ์",10,2220,"EGV","ใหญ่"],
+  ["ภาคตะวันออกเฉียงเหนือ","นครราชสีมา","นครราชสีมา","เมเจอร์ บิ๊กซี โคราช 2",4,980,"Major","กลาง"],
+  ["ภาคตะวันออกเฉียงเหนือ","นครราชสีมา","นครราชสีมา","เมเจอร์ บิ๊กซี ปากช่อง",3,765,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","นครราชสีมา","นครราชสีมา","เมเจอร์ บิ๊กซี ด่านขุนทด",1,196,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","นครราชสีมา","นครราชสีมา","อีจีวี โลตัส พิมาย",2,366,"EGV","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","นครราชสีมา","นครราชสีมา","เมเจอร์ บิ๊กซี หนองกี่",1,205,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","ขอนแก่น","ขอนแก่น","เมเจอร์ โลตัส ขอนแก่น",5,1041,"Major","กลาง"],
+  ["ภาคตะวันออกเฉียงเหนือ","ขอนแก่น","ขอนแก่น","เมเจอร์ โลตัส ขอนแก่น ประตูน้ำ",5,1228,"Major","กลาง"],
+  ["ภาคตะวันออกเฉียงเหนือ","ขอนแก่น","ขอนแก่น","เมเจอร์ แฟรี่ พลาซ่า ขอนแก่น",4,542,"Major","กลาง"],
+  ["ภาคตะวันออกเฉียงเหนือ","ขอนแก่น","ขอนแก่น","เมเจอร์ บิ๊กซี บ้านไผ่",2,566,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","ขอนแก่น","ขอนแก่น","เมเจอร์ โลตัส พล",2,316,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","ขอนแก่น","มหาสารคาม","เมเจอร์ โลตัส พยัคฆภูมิพิสัย",2,417,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","อุดรธานี","อุดรธานี","เมเจอร์ เซ็นทรัล อุดรธานี",8,2176,"Major","ใหญ่"],
+  ["ภาคตะวันออกเฉียงเหนือ","อุดรธานี","อุดรธานี","อีจีวี บิ๊กซี อุดรธานี",4,876,"EGV","กลาง"],
+  ["ภาคตะวันออกเฉียงเหนือ","อุดรธานี","อุดรธานี","เมเจอร์ โลตัส นาดี อุดรธานี",3,669,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","อุดรธานี","อุดรธานี","อีจีวี บิ๊กซี บ้านดุง",1,196,"EGV","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","อุบลราชธานี","อุบลราชธานี","เมเจอร์ เซ็นทรัล อุบลราชธานี",7,1566,"Major","กลาง"],
+  ["ภาคตะวันออกเฉียงเหนือ","อุบลราชธานี","อุบลราชธานี","เมเจอร์ โลตัส พิบูลมังสาหาร",2,276,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","อุบลราชธานี","อุบลราชธานี","เมเจอร์ โลตัส เดชอุดม",2,331,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","อุบลราชธานี","อุบลราชธานี","อีจีวี บิ๊กซี น้ำยืน",1,149,"EGV","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","ร้อยเอ็ด","ร้อยเอ็ด","เมเจอร์ บิ๊กซี ร้อยเอ็ด",5,1277,"Major","กลาง"],
+  ["ภาคตะวันออกเฉียงเหนือ","ร้อยเอ็ด","ร้อยเอ็ด","เมเจอร์ โรบินสัน ร้อยเอ็ด",4,916,"Major","กลาง"],
+  ["ภาคตะวันออกเฉียงเหนือ","ร้อยเอ็ด","ร้อยเอ็ด","เมเจอร์ บิ๊กซี สุวรรณภูมิ",1,196,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","ชัยภูมิ","ชัยภูมิ","เมเจอร์ บิ๊กซี ชัยภูมิ",2,277,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","ชัยภูมิ","ชัยภูมิ","เมเจอร์ โรบินสัน ชัยภูมิ",3,693,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","สกลนคร","สกลนคร","เมเจอร์ โรบินสัน สกลนคร",4,856,"Major","กลาง"],
+  ["ภาคตะวันออกเฉียงเหนือ","สกลนคร","สกลนคร","อีจีวี บิ๊กซี คำตากล้า",1,196,"EGV","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","สกลนคร","สกลนคร","เมเจอร์ บิ๊กซี พังโคน",1,196,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","อื่นๆ อีสาน","บุรีรัมย์","เมเจอร์ บิ๊กซี บุรีรัมย์",5,1311,"Major","กลาง"],
+  ["ภาคตะวันออกเฉียงเหนือ","อื่นๆ อีสาน","สุรินทร์","เมเจอร์ สุรินทร์ พลาซ่า",4,727,"Major","กลาง"],
+  ["ภาคตะวันออกเฉียงเหนือ","อื่นๆ อีสาน","ศรีสะเกษ","เมเจอร์ โลตัส ศรีสะเกษ",2,314,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","อื่นๆ อีสาน","ยโสธร","เมเจอร์ โลตัส ยโสธร",2,346,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","อื่นๆ อีสาน","มุกดาหาร","เมเจอร์ โรบินสัน มุกดาหาร",4,1016,"Major","กลาง"],
+  ["ภาคตะวันออกเฉียงเหนือ","อื่นๆ อีสาน","นครพนม","เมเจอร์ บิ๊กซี นครพนม",2,316,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","อื่นๆ อีสาน","หนองคาย","เมเจอร์ อัศวรรณ หนองคาย",2,580,"Major","เล็ก"],
+  ["ภาคตะวันออกเฉียงเหนือ","อื่นๆ อีสาน","หนองบัวลำภู","เมเจอร์ โลตัส หนองบัวลำภู",4,994,"Major","กลาง"],
+  ["ภาคตะวันออกเฉียงเหนือ","อื่นๆ อีสาน","อำนาจเจริญ","เมเจอร์ บิ๊กซี อำนาจเจริญ",2,512,"Major","เล็ก"],
+  ["ภาคใต้","สงขลา/หาดใหญ่","สงขลา","หาดใหญ่ ซีนีเพล็กซ์",10,2361,"Other","ใหญ่"],
+  ["ภาคใต้","สงขลา/หาดใหญ่","สงขลา","อีจีวี โลตัส สงขลา",5,1243,"EGV","กลาง"],
+  ["ภาคใต้","สงขลา/หาดใหญ่","สงขลา","เมเจอร์ โลตัส หาดใหญ่",2,440,"Major","เล็ก"],
+  ["ภาคใต้","สุราษฎร์ธานี/สมุย","สุราษฎร์ธานี","เมเจอร์ สหไทย สุราษฎร์ธานี",7,1438,"Major","กลาง"],
+  ["ภาคใต้","สุราษฎร์ธานี/สมุย","สุราษฎร์ธานี","อีจีวี โลตัส สุราษฎร์ธานี",6,1298,"EGV","กลาง"],
+  ["ภาคใต้","สุราษฎร์ธานี/สมุย","สุราษฎร์ธานี","เมเจอร์ โลตัส สมุย",3,918,"Major","เล็ก"],
+  ["ภาคใต้","สุราษฎร์ธานี/สมุย","สุราษฎร์ธานี","เมเจอร์ เซ็นทรัลเฟสติวัล สมุย",3,662,"Major","เล็ก"],
+  ["ภาคใต้","นครศรีธรรมราช","นครศรีธรรมราช","เมเจอร์ สหไทย นครศรีธรรมราช",4,971,"Major","กลาง"],
+  ["ภาคใต้","นครศรีธรรมราช","นครศรีธรรมราช","อีจีวี โลตัส นครศรีธรรมราช",4,842,"EGV","กลาง"],
+  ["ภาคใต้","นครศรีธรรมราช","นครศรีธรรมราช","เมเจอร์ สหไทย ทุ่งสง",3,607,"Major","เล็ก"],
+  ["ภาคใต้","นครศรีธรรมราช","นครศรีธรรมราช","เมเจอร์ บิ๊กซี สิชล",2,456,"Major","เล็ก"],
+  ["ภาคใต้","ปัตตานี/ยะลา","ปัตตานี","เมเจอร์ บิ๊กซี ปัตตานี",3,527,"Major","เล็ก"],
+  ["ภาคใต้","ปัตตานี/ยะลา","ยะลา","เมเจอร์ บิ๊กซี ยะลา",3,600,"Major","เล็ก"],
+  ["ภาคใต้","ปัตตานี/ยะลา","ยะลา","ไดอาน่า ซีนีเพล็กซ์",5,1045,"Other","กลาง"],
+  ["ภาคใต้","อื่นๆ ภาคใต้","กระบี่","เมเจอร์ โลตัส กระบี่",4,1134,"Major","กลาง"],
+  ["ภาคใต้","อื่นๆ ภาคใต้","พังงา","เมเจอร์ บิ๊กซี พังงา",3,634,"Major","เล็ก"],
+  ["ภาคใต้","อื่นๆ ภาคใต้","สตูล","เมเจอร์ โลตัส สตูล",3,707,"Major","เล็ก"],
+  ["ภาคใต้","อื่นๆ ภาคใต้","พัทลุง","เมเจอร์ โลตัส พัทลุง",3,429,"Major","เล็ก"],
+  ["ภาคใต้","อื่นๆ ภาคใต้","ระนอง","เมเจอร์ บิ๊กซี ระนอง",3,694,"Major","เล็ก"],
+  ["ภาคใต้","อื่นๆ ภาคใต้","ชุมพร","เมเจอร์ โอเชี่ยน ชุมพร",5,1057,"Major","กลาง"],
+  ["ภาคใต้","อื่นๆ ภาคใต้","สงขลา","เมเจอร์ โลตัส จะนะ",2,516,"Major","เล็ก"],
+  ["ภาคใต้","อื่นๆ ภาคใต้","ภูเก็ต","เมเจอร์ โรบินสันไลฟ์สไตล์ ฉลอง",3,506,"EGV","เล็ก"],
+  ["ภาคตะวันออก","ชลบุรี","ชลบุรี","อีจีวี ศรีราชา",4,1393,"EGV","กลาง"],
+  ["ภาคตะวันออก","ชลบุรี","ชลบุรี","ศรีราชา ซีนีเพล็กซ์",5,940,"Other","กลาง"],
+  ["ภาคตะวันออก","ชลบุรี","ชลบุรี","เมเจอร์ บิ๊กซี ชลบุรี",4,1063,"Major","กลาง"],
+  ["ภาคตะวันออก","ชลบุรี","ชลบุรี","เมเจอร์ โลตัส อมตะนคร",5,1290,"Major","กลาง"],
+  ["ภาคตะวันออก","ชลบุรี","ชลบุรี","เมเจอร์ พัทยา",8,1748,"Major","ใหญ่"],
+  ["ภาคตะวันออก","ชลบุรี","ชลบุรี","เมเจอร์ โลตัส บ้านสวน",2,348,"Major","เล็ก"],
+  ["ภาคตะวันออก","ชลบุรี","ชลบุรี","เมเจอร์ บิ๊กซี สัตหีบ",3,791,"Major","เล็ก"],
+  ["ภาคตะวันออก","ชลบุรี","ชลบุรี","เมเจอร์ บิ๊กซี บ่อวิน",3,759,"Major","เล็ก"],
+  ["ภาคตะวันออก","ระยอง","ระยอง","เมเจอร์ เซ็นทรัล ระยอง",8,1530,"Major","ใหญ่"],
+  ["ภาคตะวันออก","ระยอง","ระยอง","เมเจอร์ โลตัส มาบตาพุด",2,399,"Major","เล็ก"],
+  ["ภาคตะวันออก","ระยอง","ระยอง","เมเจอร์ โลตัส แกลง",4,1079,"Major","กลาง"],
+  ["ภาคตะวันออก","จันทบุรี","จันทบุรี","เมเจอร์ บิ๊กซี จันทบุรี",5,1354,"Major","กลาง"],
+  ["ภาคตะวันออก","จันทบุรี","จันทบุรี","จันทบุรี ซีนีเพล็กซ์",5,979,"Other","กลาง"],
+  ["ภาคตะวันออก","อื่นๆ ตะวันออก","ฉะเชิงเทรา","เมเจอร์ ฉะเชิงเทรา",5,1711,"Major","กลาง"],
+  ["ภาคตะวันออก","อื่นๆ ตะวันออก","ปราจีนบุรี","เมเจอร์ บิ๊กซี ศรีมหาโพธิ ปราจีนบุรี",2,316,"Major","เล็ก"],
+  ["ภาคตะวันออก","อื่นๆ ตะวันออก","สระแก้ว","เมเจอร์ บิ๊กซี วังน้ำเย็น",1,196,"Major","เล็ก"],
+];
+
+const REGIONS = [...new Set(ALL.map(r=>r[0]))];
+const REG_COLOR = {
+  "กรุงเทพฯ และปริมณฑล":"#7b6ef6",
+  "ภาคกลาง":"#2dcca7",
+  "ภาคเหนือ":"#5b9cf6",
+  "ภาคตะวันตก":"#f5a623",
+  "ภาคตะวันออกเฉียงเหนือ":"#f07264",
+  "ภาคใต้":"#5db87a",
+  "ภาคตะวันออก":"#d07af5"
+};
+const REG_SHORT = {
+  "กรุงเทพฯ และปริมณฑล":"กทม.",
+  "ภาคกลาง":"กลาง",
+  "ภาคเหนือ":"เหนือ",
+  "ภาคตะวันตก":"ตะวันตก",
+  "ภาคตะวันออกเฉียงเหนือ":"อีสาน",
+  "ภาคใต้":"ใต้",
+  "ภาคตะวันออก":"ตะวันออก"
+};
+const TIER_COLOR = {"เล็ก":"#3e3d4a","กลาง":"#5b9cf6","ใหญ่":"#2dcca7","Flagship":"#7b6ef6"};
+const TIER_TC   = {"เล็ก":"#7c7b8a","กลาง":"#5b9cf6","ใหญ่":"#2dcca7","Flagship":"#a99ff8"};
+
+let activeRegion=null, activeBrand=null, activeSize=null, searchQ="";
+let sortKey="screens", sortDir=-1;
+let chart1, chart2;
+
+function getFiltered(){
+  return ALL.filter(r=>{
+    if(activeRegion && r[0]!==activeRegion) return false;
+    if(activeBrand  && r[6]!==activeBrand)  return false;
+    if(activeSize   && r[7]!==activeSize)   return false;
+    if(searchQ && !r[3].includes(searchQ) && !r[2].includes(searchQ)) return false;
+    return true;
+  });
+}
+
+function buildChips(containerId, items, getter, setter){
+  const wrap = document.getElementById(containerId);
+  wrap.innerHTML="";
+  const all = document.createElement("button");
+  all.className="chip active"; all.id=containerId+"-all";
+  all.innerHTML=`<span>ทั้งหมด</span><span class="chip-count">${ALL.length}</span>`;
+  all.onclick=()=>{ setter(null); refreshAll(); };
+  wrap.appendChild(all);
+  items.forEach(item=>{
+    const count = ALL.filter(r=>getter(r)===item).length;
+    const btn = document.createElement("button");
+    btn.className="chip"; btn.id=containerId+"-"+item;
+    btn.innerHTML=`<span>${item}</span><span class="chip-count">${count}</span>`;
+    btn.onclick=()=>{ setter(item); refreshAll(); };
+    wrap.appendChild(btn);
+  });
+}
+
+function updateChipActive(containerId, activeVal){
+  document.querySelectorAll(`#${containerId} .chip`).forEach(b=>b.classList.remove("active"));
+  const id = activeVal ? containerId+"-"+activeVal : containerId+"-all";
+  const el = document.getElementById(id);
+  if(el) el.classList.add("active");
+}
+
+function refreshAll(){
+  updateChipActive("region-chips", activeRegion);
+  updateChipActive("brand-chips", activeBrand);
+  updateChipActive("size-chips", activeSize);
+  const d = getFiltered();
+  updateKPI(d);
+  updateCharts(d);
+  renderTable(d);
+}
+
+function updateKPI(d){
+  const b=d.length, s=d.reduce((a,r)=>a+r[4],0), se=d.reduce((a,r)=>a+r[5],0);
+  document.getElementById("kpi-b").textContent=b;
+  document.getElementById("kpi-b-sub").textContent=`จากทั้งหมด ${ALL.length} สาขา`;
+  document.getElementById("kpi-s").textContent=s;
+  document.getElementById("kpi-s-sub").textContent=`เฉลี่ย ${b?(s/b).toFixed(1):0} โรง/สาขา`;
+  document.getElementById("kpi-se").textContent=se.toLocaleString();
+  document.getElementById("kpi-se-sub").textContent=`เฉลี่ย ${s?Math.round(se/s):0} ที่นั่ง/โรง`;
+  document.getElementById("kpi-avg").textContent=s?Math.round(se/s):0;
+  document.getElementById("result-count").textContent=`${b} สาขา`;
+}
+
+function updateCharts(d){
+  const rm={};
+  REGIONS.forEach(r=>rm[r]={s:0,se:0,b:0});
+  d.forEach(r=>{rm[r[0]].s+=r[4];rm[r[0]].se+=r[5];rm[r[0]].b++;});
+  if(chart1){
+    chart1.data.datasets[0].data=REGIONS.map(r=>rm[r].s);
+    chart1.data.datasets[1].data=REGIONS.map(r=>Math.round(rm[r].se/100));
+    chart1.update();
+  }
+  if(chart2){
+    chart2.data.datasets[0].data=REGIONS.map(r=>rm[r].b);
+    chart2.update();
+  }
+}
+
+function renderTable(d){
+  const sorted=[...d].sort((a,b)=>{
+    const keys=["region","zone","province","name","screens","seats","brand","tier"];
+    const map={region:0,zone:1,province:2,name:3,screens:4,seats:5,brand:6,tier:7};
+    const i=map[sortKey]??4;
+    const av=a[i], bv=b[i];
+    if(typeof av==="string") return av.localeCompare(bv,"th")*sortDir;
+    return (av-bv)*sortDir;
+  });
+  const tbody=document.getElementById("tbl-body");
+  tbody.innerHTML="";
+  const maxS=Math.max(...d.map(r=>r[4]),1);
+  sorted.forEach(row=>{
+    const col=REG_COLOR[row[0]]||"#7b6ef6";
+    const tc=TIER_TC[row[7]]||"#7c7b8a";
+    const pct=Math.round(row[4]/maxS*100);
+    const tr=document.createElement("tr");
+    tr.onclick=()=>openModal(row);
+    tr.innerHTML=`
+      <td style="font-weight:500;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${row[3]}</td>
+      <td><span class="region-pill" style="background:${col}22;color:${col}">${REG_SHORT[row[0]]||row[0]}</span></td>
+      <td style="color:#7c7b8a;font-size:11px">${row[2]}</td>
+      <td><span class="brand-tag">${row[6]}</span></td>
+      <td><span class="tier-badge" style="background:${tc}22;color:${tc}">${row[7]}</span></td>
+      <td style="text-align:right">
+        <div class="screen-bar">
+          <div class="sbar-track"><div class="sbar-fill" style="width:${pct}%;background:${col}"></div></div>
+          <span class="sbar-num">${row[4]}</span>
+        </div>
+      </td>
+      <td style="text-align:right;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#7c7b8a">${row[5].toLocaleString()}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function sortBy(key){
+  if(sortKey===key) sortDir*=-1; else {sortKey=key;sortDir=-1;}
+  ["region","zone","province","name","brand","tier","screens","seats"].forEach(k=>{
+    const el=document.getElementById("sa-"+k);
+    if(el) el.textContent=k===sortKey?(sortDir===-1?"↓":"↑"):"↕";
+  });
+  renderTable(getFiltered());
+}
+
+function openModal(row){
+  const col=REG_COLOR[row[0]]||"#7b6ef6";
+  const tc=TIER_TC[row[7]]||"#7c7b8a";
+  document.getElementById("m-name").textContent=row[3];
+  document.getElementById("m-loc").textContent=`${row[1]} · ${row[2]} · ${row[0]}`;
+  document.getElementById("m-screens").textContent=row[4];
+  document.getElementById("m-seats").textContent=row[5].toLocaleString();
+  document.getElementById("m-avg").textContent=Math.round(row[5]/row[4]);
+  document.getElementById("m-details").innerHTML=`
+    <div class="detail-row"><span class="dlabel">แบรนด์</span><span class="dval"><span class="brand-tag">${row[6]}</span></span></div>
+    <div class="detail-row"><span class="dlabel">ภาค</span><span class="dval"><span class="region-pill" style="background:${col}22;color:${col}">${row[0]}</span></span></div>
+    <div class="detail-row"><span class="dlabel">โซน</span><span class="dval">${row[1]}</span></div>
+    <div class="detail-row"><span class="dlabel">จังหวัด</span><span class="dval">${row[2]}</span></div>
+    <div class="detail-row"><span class="dlabel">ระดับขนาด</span><span class="dval"><span class="tier-badge" style="background:${tc}22;color:${tc}">${row[7]}</span></span></div>
+    <div class="detail-row"><span class="dlabel">% ที่นั่ง/โรง vs เฉลี่ยเครือ</span><span class="dval" style="color:${Math.round(row[5]/row[4])>=227?"#2dcca7":"#f07264"}">${Math.round(row[5]/row[4])} / 227</span></div>
+  `;
+  const avgSeat=Math.round(row[5]/row[4]);
+  let bars=`<div class="mbar-title">ประมาณการที่นั่งต่อโรง (เฉลี่ย ${avgSeat.toLocaleString()} ที่นั่ง)</div>`;
+  for(let i=1;i<=Math.min(row[4],16);i++){
+    const pct=Math.min(Math.round(avgSeat/500*100),100);
+    bars+=`<div class="mbar-row">
+      <span class="mbar-label">โรง ${i}</span>
+      <div class="mbar-track"><div class="mbar-fill" style="width:${pct}%;background:${col}"></div></div>
+      <span class="mbar-num">~${avgSeat.toLocaleString()}</span>
+    </div>`;
+  }
+  document.getElementById("m-bars").innerHTML=bars;
+  document.getElementById("modal-bg").classList.add("open");
+}
+function closeModal(e){ if(e.target===document.getElementById("modal-bg")) document.getElementById("modal-bg").classList.remove("open"); }
+
+buildChips("region-chips", REGIONS, r=>r[0], v=>{activeRegion=v;});
+buildChips("brand-chips",  ["Major","EGV","Other"], r=>r[6], v=>{activeBrand=v;});
+buildChips("size-chips",   ["Flagship","ใหญ่","กลาง","เล็ก"], r=>r[7], v=>{activeSize=v;});
+document.getElementById("search").oninput=e=>{searchQ=e.target.value;refreshAll();};
+
+refreshAll();
+
+chart1=new Chart(document.getElementById("c1"),{
+  type:"bar",
+  data:{
+    labels:REGIONS.map(r=>REG_SHORT[r]),
+    datasets:[
+      {label:"โรง",data:REGIONS.map(r=>ALL.filter(d=>d[0]===r).reduce((a,d)=>a+d[4],0)),backgroundColor:REGIONS.map(r=>REG_COLOR[r]+"cc"),borderRadius:3,categoryPercentage:.65,barPercentage:.45},
+      {label:"ที่นั่ง÷100",data:REGIONS.map(r=>Math.round(ALL.filter(d=>d[0]===r).reduce((a,d)=>a+d[5],0)/100)),backgroundColor:REGIONS.map(r=>REG_COLOR[r]+"44"),borderRadius:3,categoryPercentage:.65,barPercentage:.45},
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+": "+ctx.parsed.y.toLocaleString()}}},
+    scales:{
+      x:{ticks:{color:"#7c7b8a",font:{size:10}},grid:{display:false},border:{color:"#3e3d4a"}},
+      y:{ticks:{color:"#7c7b8a",font:{size:10}},grid:{color:"rgba(255,255,255,0.04)"},border:{display:false}},
+    },
+    onClick:(_,els)=>{
+      if(!els.length){activeRegion=null;}else{activeRegion=REGIONS[els[0].index];}
+      refreshAll();
+    }
+  }
+});
+
+chart2=new Chart(document.getElementById("c2"),{
+  type:"doughnut",
+  data:{
+    labels:REGIONS.map(r=>REG_SHORT[r]),
+    datasets:[{data:REGIONS.map(r=>ALL.filter(d=>d[0]===r).length),backgroundColor:REGIONS.map(r=>REG_COLOR[r]),borderWidth:2,borderColor:"#141417"}]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,cutout:"62%",
+    plugins:{
+      legend:{position:"right",labels:{color:"#7c7b8a",font:{size:10},boxWidth:8,boxHeight:8,padding:6}},
+      tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.parsed} สาขา`}}
+    },
+    onClick:(_,els)=>{
+      if(!els.length){activeRegion=null;}else{activeRegion=REGIONS[els[0].index];}
+      refreshAll();
+    }
+  }
+});
+</script>
+</body>
+</html>
